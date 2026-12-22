@@ -81,6 +81,13 @@ export const addOsmSprite = (map: maplibregl.Map, spriteName: { [key: string]: s
     const spriteKey = Object.keys(spriteName)[0];
     const spriteUrl = Object.values(spriteName)[0];
 
+    // スタイルを読み直さずにシートを足せる地図（MachGL 版）では、そのメソッドを使う
+    const inPlace = map as unknown as { ensureSpriteSheet?: (id: string, url: string) => void };
+    if (typeof inPlace.ensureSpriteSheet === 'function') {
+        inPlace.ensureSpriteSheet(spriteKey, spriteUrl);
+        return;
+    }
+
     // spriteが未設定ならosmのみ追加
     if (!style || !style.sprite) {
         map.setStyle({
