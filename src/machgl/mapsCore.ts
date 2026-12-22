@@ -25,8 +25,8 @@ export class GeoloniaMap extends (MachglMap as { new (options: any): any }) {
     super({
       ...options,
       apiKey: options.apiKey || keyring.apiKey,
-      // maps-core は attributionControl の値に関わらず出典を出す。
-      attributionControl: options.attributionControl || { compact: true },
+      // maps-core は attributionControl の値に関わらず、開いた状態の出典を出す。
+      attributionControl: options.attributionControl || { compact: false },
       transformStyle: (previous: any, next: any) => {
         const applied = transformStyle ? transformStyle(previous, next) : next;
         holder.map?.adoptStyle(applied, style, []);

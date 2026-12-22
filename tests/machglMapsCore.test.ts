@@ -34,11 +34,11 @@ function loadedMap(options: any = {}) {
 }
 
 describe('MachGL 版の GeoloniaMap', () => {
-  it('API キーを渡し、attributionControl が false でも出典を出す', () => {
+  it('API キーを渡し、attributionControl が false でも出典を開いた状態で出す', () => {
     keyring.setApiKey('KEY');
     const map: any = new GeoloniaMap({ container: 'map', attributionControl: false });
     expect(map.options.apiKey).toBe('KEY');
-    expect(map.options.attributionControl).toEqual({ compact: true });
+    expect(map.options.attributionControl).toEqual({ compact: false });
   });
 
   it('getStyle() に背景スタイルの sprite と glyphs を含める', () => {
