@@ -6,6 +6,7 @@
  * engine は、使う側が MapLibre 版と見分けるための印。
  */
 import * as MachGL from 'machgl';
+import 'machgl/bld';
 
 const machgl: { [key: string]: any } = { ...MachGL, engine: 'machgl' };
 

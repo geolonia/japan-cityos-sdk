@@ -9,7 +9,8 @@ import { machglFile } from './scripts/machgl-file.mjs';
 
 /** 地図の土台の import を MachGL 用のファイルに差し替える。 */
 const substitutes = {
-  'machgl': await machglFile(),
+  'machgl': await machglFile('machgl'),
+  'machgl/bld': await machglFile('bld'),
   'maplibre-gl': path.resolve('src/machgl/maplibre.ts'),
   '@geolonia/maps-core': path.resolve('src/machgl/mapsCore.ts'),
 };

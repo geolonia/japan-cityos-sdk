@@ -47,8 +47,11 @@ MACHGL_FILE=/path/to/machgl.js npm run build:machgl   # 手元の MachGL でビ�
 
 出力は `dist-machgl/api.js`（git 管理外）。`docs/` と CDN には公開されない。
 
+`MACHGL_FILE` を使うときは、同じディレクトリに `bld.js` も置く。
+
 今の版との違い:
 
+- `bld` ソースと `bld` レイヤー（PLATEAU の 3D 建物）を使える
 - WebGL2 が使えないブラウザでは動かない
 - 文字とアイコンは、あとから重ねた面や線よりも常に手前に出る
 - `color-relief` レイヤーは、MachGL v0.1.1 では使えない（次の版から使える予定）
