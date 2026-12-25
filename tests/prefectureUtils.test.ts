@@ -98,10 +98,10 @@ describe('getPrefectureAnchor', () => {
 
   it('県庁所在地名が都道府県名から機械的に導けない場合も正しい市名で問い合わせる', async () => {
     for (const [pref, expected] of [
-      ['北海道', '北海道札幌市'],
-      ['神奈川県', '神奈川県横浜市'],
-      ['愛知県', '愛知県名古屋市'],
-      ['兵庫県', '兵庫県神戸市'],
+      ['北海道', '北海道札幌市中央区'],
+      ['神奈川県', '神奈川県横浜市中区'],
+      ['愛知県', '愛知県名古屋市中区'],
+      ['兵庫県', '兵庫県神戸市中央区'],
       ['沖縄県', '沖縄県那覇市'],
     ] as const) {
       mockNormalize.mockReset();
@@ -117,6 +117,15 @@ describe('getPrefectureAnchor', () => {
       await getPrefectureAnchor(pref, PREFECTURE_ANCHOR_CAPITAL);
       expect(mockNormalize).toHaveBeenLastCalledWith(expected);
     }
+  });
+
+  it('県庁所在地が市区町村として認識されない場合は警告し、都道府県の代表点を返す', async () => {
+    const prefOnly = { pref: '大阪府', level: 1, point: { lat: 34.6, lng: 135.5 } } as any;
+    mockNormalize.mockResolvedValueOnce(prefOnly).mockResolvedValueOnce(prefOnly);
+
+    const result = await getPrefectureAnchor('大阪府', PREFECTURE_ANCHOR_CAPITAL);
+    expect(result).toEqual([135.5, 34.6]);
+    expect(console.warn).toHaveBeenCalledWith(expect.stringContaining('大阪府'));
   });
 
   it('東京都の場合 capital アンカーで「東京」を使用する', async () => {

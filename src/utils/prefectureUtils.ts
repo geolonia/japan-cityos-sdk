@@ -7,7 +7,7 @@
 
 import { normalize } from '@geolonia/normalize-japanese-addresses';
 
-/** アンカー種別: 中心座標 */
+/** アンカー種別: 住所データが持つ都道府県の代表点（面積の中心ではなく、都道府県庁の付近） */
 export const PREFECTURE_ANCHOR_CENTER = 'center';
 
 /** アンカー種別: 県庁所在地 */
@@ -20,51 +20,52 @@ export type PrefectureAnchor = typeof PREFECTURE_ANCHOR_CENTER | typeof PREFECTU
  * 都道府県 → 県庁所在地（東京都は都庁所在地の新宿区）。
  * 都道府県名からの機械的な導出では「北海道→札幌市」「愛知県→名古屋市」の
  * ように一致しない県が多いため、明示的に持つ。
+ * 政令指定都市は区まで指定しないと市区町村として認識されないため、市役所のある区を持つ。
  */
 const PREFECTURE_CAPITALS: Record<string, string> = {
-  '北海道': '札幌市',
+  '北海道': '札幌市中央区',
   '青森県': '青森市',
   '岩手県': '盛岡市',
-  '宮城県': '仙台市',
+  '宮城県': '仙台市青葉区',
   '秋田県': '秋田市',
   '山形県': '山形市',
   '福島県': '福島市',
   '茨城県': '水戸市',
   '栃木県': '宇都宮市',
   '群馬県': '前橋市',
-  '埼玉県': 'さいたま市',
-  '千葉県': '千葉市',
+  '埼玉県': 'さいたま市浦和区',
+  '千葉県': '千葉市中央区',
   '東京都': '新宿区',
-  '神奈川県': '横浜市',
-  '新潟県': '新潟市',
+  '神奈川県': '横浜市中区',
+  '新潟県': '新潟市中央区',
   '富山県': '富山市',
   '石川県': '金沢市',
   '福井県': '福井市',
   '山梨県': '甲府市',
   '長野県': '長野市',
   '岐阜県': '岐阜市',
-  '静岡県': '静岡市',
-  '愛知県': '名古屋市',
+  '静岡県': '静岡市葵区',
+  '愛知県': '名古屋市中区',
   '三重県': '津市',
   '滋賀県': '大津市',
-  '京都府': '京都市',
-  '大阪府': '大阪市',
-  '兵庫県': '神戸市',
+  '京都府': '京都市中京区',
+  '大阪府': '大阪市北区',
+  '兵庫県': '神戸市中央区',
   '奈良県': '奈良市',
   '和歌山県': '和歌山市',
   '鳥取県': '鳥取市',
   '島根県': '松江市',
-  '岡山県': '岡山市',
-  '広島県': '広島市',
+  '岡山県': '岡山市北区',
+  '広島県': '広島市中区',
   '山口県': '山口市',
   '徳島県': '徳島市',
   '香川県': '高松市',
   '愛媛県': '松山市',
   '高知県': '高知市',
-  '福岡県': '福岡市',
+  '福岡県': '福岡市中央区',
   '佐賀県': '佐賀市',
   '長崎県': '長崎市',
-  '熊本県': '熊本市',
+  '熊本県': '熊本市中央区',
   '大分県': '大分市',
   '宮崎県': '宮崎市',
   '鹿児島県': '鹿児島市',
@@ -96,9 +97,10 @@ export const getPrefectureAnchor = async (
       if (capitalName) {
         const capitalResult = await normalize(`${result.pref}${capitalName}`);
 
-        if (capitalResult && capitalResult.point && capitalResult.point.lat && capitalResult.point.lng) {
+        if (capitalResult?.city && capitalResult.point && capitalResult.point.lat && capitalResult.point.lng) {
           return [capitalResult.point.lng, capitalResult.point.lat];
         }
+        console.warn(`都道府県 "${result.pref}" の県庁所在地の座標を取得できないため、都道府県の代表点を使います`);
       } else {
         console.warn(`都道府県 "${result.pref}" の県庁所在地が不明です`);
       }
