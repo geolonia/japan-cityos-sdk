@@ -26,6 +26,7 @@ import { safeAnimate } from './utils/safeAnimate';
 import { fetchTottoriDataIndex, addTottoriDataSource, addTottoriDataLayer, removeTottoriDataLayer, TottoriDataEntry } from './utils/tottoriDataUtils';
 import { nearestPointOnSegment, nearestPointOnLine, bearingBetweenPoints, distanceBetweenPoints, collectLineFeatures, getMovedCoordinate } from './utils/geometryUtils';
 import { extractLineCoordinates, hasLineGeometry, calculatePathDistance, interpolateAlongPath, buildVertexTimings } from './utils/pathUtils';
+import { getPrefectureAnchor, buildPrefectureLineFeature, buildPrefectureLineLayerName, buildPrefectureLine, PREFECTURE_ANCHOR_CENTER, PREFECTURE_ANCHOR_CAPITAL } from './utils/prefectureUtils';
 
 declare global {
   interface Window {
@@ -865,4 +866,13 @@ window.geolonia.japan.geometry = {
   calculatePathDistance,
   interpolateAlongPath,
   buildVertexTimings,
+};
+
+window.geolonia.japan.prefecture = {
+  getPrefectureAnchor,
+  buildPrefectureLineFeature,
+  buildPrefectureLineLayerName,
+  buildPrefectureLine,
+  PREFECTURE_ANCHOR_CENTER,
+  PREFECTURE_ANCHOR_CAPITAL,
 };
