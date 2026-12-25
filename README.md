@@ -36,6 +36,27 @@ map.loadGeojson(geojson, 'layer-name', {
 });
 ```
 
+## MachGL で描画する版
+
+`src/index.ts` はそのままで、地図の土台だけを [MachGL](https://geolonia.github.io/machgl/) に差し替えた版をビルドできる。使い方（`geolonia.japan.Map` など）は同じ。
+
+```bash
+npm run build:machgl                                  # machgl.json に書いた版の MachGL を取得してビルド
+MACHGL_FILE=/path/to/machgl.js npm run build:machgl   # 手元の MachGL でビルド
+```
+
+出力は `dist-machgl/api.js`（git 管理外）。`docs/` と CDN には公開されない。
+
+`MACHGL_FILE` を使うときは、同じディレクトリに `bld.js` も置く。
+
+今の版との違い:
+
+- `bld` ソースと `bld` レイヤー（PLATEAU の 3D 建物）を使える
+- WebGL2 が使えないブラウザでは動かない
+- 文字とアイコンは、あとから重ねた面や線よりも常に手前に出る
+- `color-relief` レイヤーは、MachGL v0.1.1 では使えない（次の版から使える予定）
+- `getFreeCameraOptions` など、MapLibre GL JS だけにあるメソッドは使えない
+
 ## ディレクトリ構成
 
 ```

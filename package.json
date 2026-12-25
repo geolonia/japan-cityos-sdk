@@ -5,6 +5,7 @@
   "main": "docs/index.js",
   "scripts": {
     "build": "rimraf ./docs && rollup -c",
+    "build:machgl": "rimraf ./dist-machgl && rollup -c rollup.machgl.config.mjs",
     "test": "jest",
     "start": "npx serve ./docs"
   },
