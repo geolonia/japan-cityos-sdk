@@ -25,7 +25,6 @@ import { baseMapStyleUrl } from './utils/baseMapStyleUtils';
 import { fetchTottoriDataIndex, addTottoriDataSource, addTottoriDataLayer, removeTottoriDataLayer, TottoriDataEntry } from './utils/tottoriDataUtils';
 import { nearestPointOnSegment, nearestPointOnLine, bearingBetweenPoints, distanceBetweenPoints, collectLineFeatures, getMovedCoordinate } from './utils/geometryUtils';
 import { extractLineCoordinates, hasLineGeometry, calculatePathDistance, interpolateAlongPath, buildVertexTimings } from './utils/pathUtils';
-import { searchPlaces } from './utils/searchPlaces';
 
 declare global {
   interface Window {
@@ -827,5 +826,3 @@ window.geolonia.japan.geometry = {
   interpolateAlongPath,
   buildVertexTimings,
 };
-
-window.geolonia.japan.searchPlaces = searchPlaces;
