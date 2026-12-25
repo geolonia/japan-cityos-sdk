@@ -27,6 +27,8 @@ import { fetchTottoriDataIndex, addTottoriDataSource, addTottoriDataLayer, remov
 import { nearestPointOnSegment, nearestPointOnLine, bearingBetweenPoints, distanceBetweenPoints, collectLineFeatures, getMovedCoordinate } from './utils/geometryUtils';
 import { extractLineCoordinates, hasLineGeometry, calculatePathDistance, interpolateAlongPath, buildVertexTimings } from './utils/pathUtils';
 import { getPrefectureAnchor, buildPrefectureLineFeature, buildPrefectureLineLayerName, buildPrefectureLine, PREFECTURE_ANCHOR_CENTER, PREFECTURE_ANCHOR_CAPITAL } from './utils/prefectureUtils';
+import { fetchAdminBoundary, buildJapaneseAdminsUrl, isMunicipalityCode } from './utils/japaneseAdmins';
+import { addAdminBoundarySource, addAdminBoundaryLayer, removeAdminBoundaryLayer, removeAdminBoundarySource, removeAdminBoundary } from './utils/adminBoundaryUtils';
 
 declare global {
   interface Window {
@@ -440,9 +442,7 @@ export class GeoloniaMap extends MapsCoreGeoloniaMap {
 
   /**
    * 画像マーカーの幅を変更する
-   * @param lat 緯度
-   * @param lon 経度
-   * @param name ラベル名（任意）
+   * @param name ラベル名（任意）。未指定または undefined の場合は全マーカーを対象にする
    * @param width 幅(px)
    */
   setImageMarkerWidth(name: string | undefined, width: number) {
@@ -597,14 +597,16 @@ export class GeoloniaMap extends MapsCoreGeoloniaMap {
     removeOsmLayer(this, layerId);
     const after = this.hasLayer(layerId);
     // 削除前に存在し、削除後に存在しなければtrue
-    return !!before && !after;
+    return before.length > 0 && after.length === 0;
   }
 
   /**
-   * 指定したレイヤーIDが存在するかどうかを判定する
-   * @param map maplibregl.Mapインスタンス
-   * @param layerId レイヤーID
-   * @returns 存在すればtrue、なければfalse
+   * 指定したOSM POIレイヤー名が存在するかどうかを判定する
+   * @param layerId OSM POIレイヤー名（日本語または英語）
+   * @returns 地図に存在するレイヤーIDの配列。なければ空配列
+   *
+   * このメソッドはOSM POIレイヤー専用です。`toOsmLayerNameType` で変換できないレイヤーID
+   * （`admin-boundary-*` など）には使用できません。
    */
   hasLayer(layerId: string): string[] {
     const layerName = toOsmLayerNameType(layerId);
@@ -844,7 +846,8 @@ export class GeoloniaMap extends MapsCoreGeoloniaMap {
 
 const currentScript = document.currentScript as HTMLScriptElement | null;
 window.geolonia = window.geolonia || {};
-window.geolonia.API_KEY = parseApiKey(currentScript || undefined) || "";
+// ES モジュールとして読み込まれたときは currentScript が null になる
+window.geolonia.API_KEY = (currentScript && parseApiKey(currentScript)) || "";
 
 // keyring にも API キーを設定（maps-core との整合性を保つ）
 if (window.geolonia.API_KEY) {
@@ -876,3 +879,18 @@ window.geolonia.japan.prefecture = {
   PREFECTURE_ANCHOR_CENTER,
   PREFECTURE_ANCHOR_CAPITAL,
 };
+
+// <script> 経由の利用者にも module と同じ API を見せる
+window.geolonia.japan.fetchAdminBoundary = fetchAdminBoundary;
+window.geolonia.japan.buildJapaneseAdminsUrl = buildJapaneseAdminsUrl;
+window.geolonia.japan.isMunicipalityCode = isMunicipalityCode;
+window.geolonia.japan.addAdminBoundarySource = addAdminBoundarySource;
+window.geolonia.japan.addAdminBoundaryLayer = addAdminBoundaryLayer;
+window.geolonia.japan.removeAdminBoundaryLayer = removeAdminBoundaryLayer;
+window.geolonia.japan.removeAdminBoundarySource = removeAdminBoundarySource;
+window.geolonia.japan.removeAdminBoundary = removeAdminBoundary;
+
+// 行政区画境界関連の関数をエクスポート
+export { fetchAdminBoundary, buildJapaneseAdminsUrl, isMunicipalityCode };
+export { addAdminBoundarySource, addAdminBoundaryLayer, removeAdminBoundaryLayer, removeAdminBoundarySource, removeAdminBoundary };
+export type { AdminBoundaryStyleOptions } from './utils/adminBoundaryUtils';
