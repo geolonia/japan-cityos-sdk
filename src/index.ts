@@ -12,7 +12,7 @@ import { getOSMLayerConfig } from './utils/osmStyles';
 import { existsSpriteIcon, getSpriteIconNames, getSpriteIconStyles } from './utils/spriteUtils';
 import { addHazardMapLayer, addHazardMapSource, getHazardMapKeys, removeHazardMapLayer } from './utils/hazardmapUtils';
 import { addNLNILayer, addNLNISource, getNLNIKeys, removeNLNILayer } from './utils/nationalLandNumericalInformationUtils';
-import { addTerrainSource, addHillshadeLayer, TERRAIN_SOURCE_ID, HILLSHADE_LAYER_ID } from './utils/terrainUtils';
+import { addTerrainSource, addHillshadeLayer, TERRAIN_SOURCE_ID, HILLSHADE_LAYER_ID, TerrainRestorer } from './utils/terrainUtils';
 import { addOrUpdateGeojsonSource } from './utils/sourceUtils';
 import { addOrUpdateLayers, getLayerIdsBySource } from './utils/layerUtils';
 import { getGeometryTypes, parseGeojsonInput } from './utils/geojsonUtils';
@@ -59,6 +59,8 @@ class GeoloniaMap extends MapsCoreGeoloniaMap {
   // インスタンスごとの API キーと stage を保持
   private apiKey: string;
   private stage: string;
+
+  private readonly terrainRestorer = new TerrainRestorer(this);
 
   constructor(params: any) {
     // API キーと stage を一時変数に保存（super() 呼び出し前に this にアクセスできないため）
@@ -301,50 +303,25 @@ class GeoloniaMap extends MapsCoreGeoloniaMap {
    * @param styleUrlOrObject スタイルのURLまたはオブジェクト
    ****************/
   setBaseMapStyle(styleUrlOrObject: string | maplibregl.StyleSpecification) {
-    // 3D地形の状態を保持（スタイル切替後に復元するため）
-    const terrainState = this.getTerrain();
-    const hadTerrain = !!terrainState;
-    const exaggeration = terrainState?.exaggeration ?? 1;
-
-    // DEM dimension mismatch 防止: スタイル切替前にテレインを無効化
-    // 古い DEM タイルキャッシュが新しいスタイルの DEM タイルと
-    // 次元不一致を起こすのを防ぐ (#111)
-    if (hadTerrain) {
-      this.setTerrain(null);
-    }
+    this.terrainRestorer.suspend();
 
     this.setStyle(styleUrlOrObject, {
       transformStyle: (previousStyle, nextStyle) => {
         const newSources = mergeSourcesByLoadedIds(previousStyle.sources, nextStyle.sources, this.loadedSourceIds);
         const newLayers = mergeLayersByLoadedIds(previousStyle.layers, nextStyle.layers, this.loadedSourceIds);
 
-        // DEM ソースは保持しない（新しいスタイルのロード後に再追加する）
-        // 古い DEM タイルを引き継ぐと backfillBorder で
-        // dim mismatch エラーが発生するため (#111)
+        this.terrainRestorer.scheduleRestore(this.apiKey);
 
+        // DEM ソースは引き継がないので、それを参照する地形の設定も引き継がない
+        const { terrain: _terrain, ...previous } = previousStyle;
         return {
-          ...previousStyle,
+          ...previous,
           ...nextStyle,
           sources: newSources,
           layers: newLayers,
         };
       }
     });
-
-    // スタイルロード後にテレインを新しい DEM ソースで復元
-    if (hadTerrain) {
-      this.once('styledata', () => {
-        addTerrainSource(this, this.apiKey);
-        if (this.getLayer(HILLSHADE_LAYER_ID)) {
-          this.removeLayer(HILLSHADE_LAYER_ID);
-        }
-        addHillshadeLayer(this);
-        this.setTerrain({
-          source: this.TERRAIN_SOURCE_ID,
-          exaggeration,
-        });
-      });
-    }
   }
 
   /****************
@@ -757,6 +734,7 @@ class GeoloniaMap extends MapsCoreGeoloniaMap {
    * 3D地形表示を有効にする
    */
   show3DTerrain() {
+    this.terrainRestorer.cancel();
     addTerrainSource(this, keyring.apiKey);
     if (this.getLayer(HILLSHADE_LAYER_ID)) {
       this.removeLayer(HILLSHADE_LAYER_ID);
@@ -769,6 +747,7 @@ class GeoloniaMap extends MapsCoreGeoloniaMap {
    * 3D地形表示を無効にする（2Dに戻す）
    */
   hide3DTerrain() {
+    this.terrainRestorer.cancel();
     const hillshadeLayerId = GeoloniaMap.HILLSHADE_LAYER_ID;
     this.setTerrain(null);
     if (this.getLayer(hillshadeLayerId)) {
