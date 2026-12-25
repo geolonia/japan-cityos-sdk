@@ -19,6 +19,7 @@
   ],
   "exclude": [
     "docs",
+    "src/machgl",
     "./node_modules/"
   ]
 }

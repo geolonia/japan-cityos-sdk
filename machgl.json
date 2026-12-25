@@ -1,0 +1,10 @@
+{
+  "machgl": {
+    "url": "https://cdn.geolonia.com/machgl/v0.1.1/machgl.js",
+    "integrity": "sha384-XwzyfcBK5RqVJ/d9o9HFHAgWfqVW5iVTXGj3aYlHm+pmWtYBzJm1s9sAnC9MNFnc"
+  },
+  "bld": {
+    "url": "https://cdn.geolonia.com/machgl/v0.1.1/bld.js",
+    "integrity": "sha384-42ggHrbY5GLA4jNB3IYfEeO4L2nG5v1QGGt6aCl4Pa1JqqmyIgjYXYahMvQE2Laz"
+  }
+}

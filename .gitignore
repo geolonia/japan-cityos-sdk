@@ -63,3 +63,5 @@ typings/
 # include compiled output for now so you can npm install directly from git
 # dist
 node_modules
+
+dist-machgl
