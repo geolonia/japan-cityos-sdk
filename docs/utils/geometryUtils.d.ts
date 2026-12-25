@@ -67,12 +67,3 @@ export declare const distanceBetweenPoints: (from: [number, number], to: [number
  * @param geojson GeoJSON FeatureCollection
  */
 export declare const collectLineFeatures: (geojson: GeoJSON.FeatureCollection) => LineFeatureEntry[];
-/**
- * 指定座標から方向（度）・距離（メートル）で移動した新座標を計算する。
- * ハバーサイン公式の逆計算（destination point）。
- * @param center 始点座標 [lng, lat]
- * @param direction 方位角（度、北=0, 東=90, 南=180, 西=270）
- * @param distance 移動距離（メートル）
- * @returns 移動後の座標 [lng, lat]
- */
-export declare const getMovedCoordinate: (center: [number, number], direction: number, distance: number) => [number, number];

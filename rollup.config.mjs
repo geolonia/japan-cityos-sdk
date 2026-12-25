@@ -23,7 +23,7 @@ const config = {
     },
     {
       // <script type="module"> から named import するデモ用の ESM 出力
-      file: packageJson.module,
+      file: 'docs/index.mjs',
       format: 'es',
       sourcemap: true,
       inlineDynamicImports: true,

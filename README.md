@@ -102,7 +102,7 @@ japan-cityos-sdk/
 ### 基本的な使い方
 
 ```javascript
-import { fetchAdminBoundary, addAdminBoundarySource, addAdminBoundaryLayer } from './index.js';
+const { fetchAdminBoundary, addAdminBoundarySource, addAdminBoundaryLayer } = window.geolonia.japan;
 
 // 市区町村コード（5桁）で境界データを取得
 const geojson = await fetchAdminBoundary('13101'); // 東京都千代田区
@@ -134,7 +134,7 @@ addAdminBoundaryLayer(map, '13101', {
 ### レイヤーの削除
 
 ```javascript
-import { removeAdminBoundaryLayer } from './index.js';
+const { removeAdminBoundaryLayer } = window.geolonia.japan;
 
 // レイヤーを削除
 removeAdminBoundaryLayer(map, '13101');
@@ -153,7 +153,7 @@ removeAdminBoundaryLayer(map, '13101');
 
 ### デモページ
 
-行政区画境界表示機能の動作例は[デモページ](./docs/admin-boundary-demo.html)で確認できます。
+動作例は `public/admin-boundary-demo.html` にあります。`npm run build` のあと `npm start` を実行し、`/admin-boundary-demo.html` を開いてください。
 
 ## npm スクリプト
 
