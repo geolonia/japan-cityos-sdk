@@ -5,6 +5,8 @@
  * movestart ガードと AbortSignal の動作を検証する。
  */
 
+import { safeAnimate } from '../src/utils/safeAnimate';
+
 // MapLibre Map のモック
 class MockMap {
   private listeners: Map<string, Set<Function>> = new Map();
@@ -13,7 +15,11 @@ class MockMap {
   easeTo = jest.fn((_opts?: any) => { this._triggerMoveStart(); });
   flyTo = jest.fn((_opts?: any) => { this._triggerMoveStart(); });
   jumpTo = jest.fn((_opts?: any) => { this._triggerMoveStart(); });
-  stop = jest.fn(() => { this._isMoving = false; });
+  // 実際の MapLibre と同じく、stop() は moveend を同期で発火する
+  stop = jest.fn(() => {
+    if (this._isMoving) { this._triggerMoveEnd(); }
+    return this;
+  });
 
   on(event: string, handler: Function) {
     if (!this.listeners.has(event)) {
@@ -50,54 +56,6 @@ class MockMap {
       [...handlers].forEach(fn => fn());
     }
   }
-}
-
-// _safeAnimate のロジックを直接テストするためのヘルパー
-function safeAnimate(
-  map: MockMap,
-  animateFn: () => void,
-  opts?: { signal?: AbortSignal },
-): Promise<void> {
-  const signal = opts?.signal;
-
-  return new Promise<void>((resolve, reject) => {
-    let started = false;
-    let done = false;
-
-    const cleanup = () => {
-      done = true;
-      map.off('movestart', onMoveStart);
-      map.off('moveend', onMoveEnd);
-    };
-
-    const onMoveStart = () => {
-      started = true;
-    };
-
-    const onMoveEnd = () => {
-      if (!started || done) return;
-      if (map.isMoving()) return;
-      cleanup();
-      resolve();
-    };
-
-    if (signal) {
-      if (signal.aborted) {
-        reject(signal.reason ?? new DOMException('Aborted', 'AbortError'));
-        return;
-      }
-      signal.addEventListener('abort', () => {
-        if (done) return;
-        map.stop();
-        cleanup();
-        reject(signal.reason ?? new DOMException('Aborted', 'AbortError'));
-      }, { once: true });
-    }
-
-    map.on('movestart', onMoveStart);
-    map.on('moveend', onMoveEnd);
-    animateFn();
-  });
 }
 
 describe('safeAnimate (movestart ガード付きアニメーション)', () => {
@@ -253,6 +211,25 @@ describe('safeAnimate (movestart ガード付きアニメーション)', () => {
       const moveEndListeners = (map as any).listeners.get('moveend');
       expect(moveStartListeners?.size ?? 0).toBe(0);
       expect(moveEndListeners?.size ?? 0).toBe(0);
+    });
+
+    it('アニメーションの開始で例外が出たら reject し、リスナーも解除する', async () => {
+      const promise = safeAnimate(map, () => { throw new Error('invalid options'); });
+
+      await expect(promise).rejects.toThrow('invalid options');
+      expect((map as any).listeners.get('movestart')?.size ?? 0).toBe(0);
+      expect((map as any).listeners.get('moveend')?.size ?? 0).toBe(0);
+    });
+
+    it('完了後に signal の abort リスナーを残さない', async () => {
+      const controller = new AbortController();
+      const remove = jest.spyOn(controller.signal, 'removeEventListener');
+      const promise = safeAnimate(map, () => map.easeTo({} as any), { signal: controller.signal });
+
+      map._triggerMoveEnd();
+      await promise;
+
+      expect(remove).toHaveBeenCalledWith('abort', expect.any(Function));
     });
   });
 });

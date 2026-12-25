@@ -21,6 +21,7 @@ import { setCircleStyle as _setCircleStyle, CircleStyleOptions } from './utils/c
 import { setFillStyle as applyFillStyle, FillStyleOptions } from './setFillStyle';
 import { setLineStyle, LineStyleOptions } from './utils/lineStyleUtils';
 import { baseMapStyleUrl } from './utils/baseMapStyleUtils';
+import { safeAnimate } from './utils/safeAnimate';
 import { fetchTottoriDataIndex, addTottoriDataSource, addTottoriDataLayer, removeTottoriDataLayer, TottoriDataEntry } from './utils/tottoriDataUtils';
 import { nearestPointOnSegment, nearestPointOnLine, bearingBetweenPoints, distanceBetweenPoints, collectLineFeatures } from './utils/geometryUtils';
 
@@ -787,7 +788,7 @@ class GeoloniaMap extends MapsCoreGeoloniaMap {
     options: maplibregl.EaseToOptions,
     opts?: { signal?: AbortSignal },
   ): Promise<void> {
-    return this._safeAnimate(() => this.easeTo(options), opts);
+    return safeAnimate(this, () => this.easeTo(options), opts);
   }
 
   /**
@@ -799,7 +800,7 @@ class GeoloniaMap extends MapsCoreGeoloniaMap {
     options: maplibregl.FlyToOptions,
     opts?: { signal?: AbortSignal },
   ): Promise<void> {
-    return this._safeAnimate(() => this.flyTo(options), opts);
+    return safeAnimate(this, () => this.flyTo(options), opts);
   }
 
   /**
@@ -811,58 +812,7 @@ class GeoloniaMap extends MapsCoreGeoloniaMap {
     options: maplibregl.JumpToOptions,
     opts?: { signal?: AbortSignal },
   ): Promise<void> {
-    return this._safeAnimate(() => this.jumpTo(options), opts);
-  }
-
-  /**
-   * movestart ガード付きアニメーションの共通実装。
-   * @param animateFn easeTo/flyTo/jumpTo を呼び出す関数
-   * @param opts.signal キャンセル用の AbortSignal
-   */
-  private _safeAnimate(
-    animateFn: () => void,
-    opts?: { signal?: AbortSignal },
-  ): Promise<void> {
-    const signal = opts?.signal;
-
-    return new Promise<void>((resolve, reject) => {
-      let started = false;
-      let done = false;
-
-      const cleanup = () => {
-        done = true;
-        this.off('movestart', onMoveStart);
-        this.off('moveend', onMoveEnd);
-      };
-
-      const onMoveStart = () => {
-        started = true;
-      };
-
-      const onMoveEnd = () => {
-        if (!started || done) return; // stale moveend を無視
-        if (this.isMoving()) return;  // 連続発火を無視
-        cleanup();
-        resolve();
-      };
-
-      if (signal) {
-        if (signal.aborted) {
-          reject(signal.reason ?? new DOMException('Aborted', 'AbortError'));
-          return;
-        }
-        signal.addEventListener('abort', () => {
-          if (done) return;
-          this.stop();
-          cleanup();
-          reject(signal.reason ?? new DOMException('Aborted', 'AbortError'));
-        }, { once: true });
-      }
-
-      this.on('movestart', onMoveStart);
-      this.on('moveend', onMoveEnd);
-      animateFn(); // リスナー登録後に実行
-    });
+    return safeAnimate(this, () => this.jumpTo(options), opts);
   }
 }
 
