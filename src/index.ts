@@ -8,6 +8,7 @@ import { toQueryBox } from './toQueryBox';
 import { normalize } from '@geolonia/normalize-japanese-addresses';
 import { resolveLatLng } from './utils/resolveLatLng';
 import { addOsmLayer, addOsmSource, addOsmSprite, getJapaneseOsmLayerNames, removeOsmLayer, toOsmLayerNameType, updateSpriteSheet } from './utils/osmPoiUtils';
+import { ALL_OSM_LAYER_TYPES } from './types';
 import { getOSMLayerConfig } from './utils/osmStyles';
 import { existsSpriteIcon, getSpriteIconNames, getSpriteIconStyles } from './utils/spriteUtils';
 import { addHazardMapLayer, addHazardMapSource, getHazardMapKeys, removeHazardMapLayer } from './utils/hazardmapUtils';
@@ -22,7 +23,9 @@ import { setFillStyle as applyFillStyle, FillStyleOptions } from './setFillStyle
 import { setLineStyle, LineStyleOptions } from './utils/lineStyleUtils';
 import { baseMapStyleUrl } from './utils/baseMapStyleUtils';
 import { fetchTottoriDataIndex, addTottoriDataSource, addTottoriDataLayer, removeTottoriDataLayer, TottoriDataEntry } from './utils/tottoriDataUtils';
-import { nearestPointOnSegment, nearestPointOnLine, bearingBetweenPoints, distanceBetweenPoints, collectLineFeatures } from './utils/geometryUtils';
+import { nearestPointOnSegment, nearestPointOnLine, bearingBetweenPoints, distanceBetweenPoints, collectLineFeatures, getMovedCoordinate } from './utils/geometryUtils';
+import { extractLineCoordinates, hasLineGeometry, calculatePathDistance, interpolateAlongPath, buildVertexTimings } from './utils/pathUtils';
+import { searchPlaces } from './utils/searchPlaces';
 import { fetchAdminBoundary, buildJapaneseAdminsUrl, isMunicipalityCode } from './utils/japaneseAdmins';
 import { addAdminBoundarySource, addAdminBoundaryLayer, removeAdminBoundaryLayer, removeAdminBoundarySource, removeAdminBoundary } from './utils/adminBoundaryUtils';
 
@@ -32,7 +35,7 @@ declare global {
   }
 }
 	
-class GeoloniaMap extends MapsCoreGeoloniaMap {
+export class GeoloniaMap extends MapsCoreGeoloniaMap {
   /**
    * 画像マーカー管理用配列
    */
@@ -117,6 +120,13 @@ class GeoloniaMap extends MapsCoreGeoloniaMap {
    */
   static getBaseMapStyles(): string[] {
     return Object.keys(GeoloniaMap.baseMapStyleUrl);
+  }
+
+  /**
+   * 利用可能なスプライトシート名を取得する
+   */
+  static getAvailableSpriteSheets(): string[] {
+    return Object.keys(GeoloniaMap.spriteSheetUrl);
   }
 
   /**
@@ -586,22 +596,27 @@ class GeoloniaMap extends MapsCoreGeoloniaMap {
     removeOsmLayer(this, layerId);
     const after = this.hasLayer(layerId);
     // 削除前に存在し、削除後に存在しなければtrue
-    return !!before && !after;
+    return before.length > 0 && after.length === 0;
   }
 
   /**
    * 指定したOSM POIレイヤー名が存在するかどうかを判定する
    * @param layerId OSM POIレイヤー名（日本語または英語）
-   * @returns 存在すればtrue、なければfalse
+   * @returns 地図に存在するレイヤーIDの配列。なければ空配列
    *
    * このメソッドはOSM POIレイヤー専用です。`toOsmLayerNameType` で変換できないレイヤーID
    * （`admin-boundary-*` など）には使用できません。
    */
-  hasLayer(layerId: string): boolean {
+  hasLayer(layerId: string): string[] {
     const layerName = toOsmLayerNameType(layerId);
-    if (!layerName) { return false; }
-    const layers = getOSMLayerConfig(layerName, '');
-    return layers.some(layerConfig => !!this.getLayer(layerConfig.id));
+    if (!layerName) { return []; }
+    const layerIdArr: string[] = [];
+    getOSMLayerConfig(layerName, '').forEach(layerConfig => {
+      if (this.getLayer(layerConfig.id)) {
+        layerIdArr.push(layerConfig.id);
+      }
+    });
+    return layerIdArr.length > 0 ? layerIdArr : [];
   }
 
    /**
@@ -610,10 +625,26 @@ class GeoloniaMap extends MapsCoreGeoloniaMap {
    * @param spriteKey スプライトシート名（spriteSheetUrlのkey）
    */
   changeSpriteSheet(layerName: string, spriteKey: keyof typeof GeoloniaMap.spriteSheetUrl) {
+    // 日本語名の場合は英語名に変換
+    const resolved = toOsmLayerNameType(layerName) || layerName;
     // スプライトを追加・切り替え
     addOsmSprite(this, { [spriteKey]: GeoloniaMap.spriteSheetUrl[spriteKey] }, GeoloniaMap.spriteSheetUrl);
     // レイヤーを再描画（icon-image式にspriteKeyを渡す）
-    updateSpriteSheet(this, layerName, spriteKey as string);
+    updateSpriteSheet(this, resolved, spriteKey as string);
+  }
+
+  /**
+   * 表示中の全OSM POIレイヤーのスプライトを一括変更する
+   * @param spriteKey スプライトシート名（spriteSheetUrlのkey）
+   */
+  changeAllOsmPoiSprites(spriteKey: keyof typeof GeoloniaMap.spriteSheetUrl) {
+    addOsmSprite(this, { [spriteKey]: GeoloniaMap.spriteSheetUrl[spriteKey] }, GeoloniaMap.spriteSheetUrl);
+    ALL_OSM_LAYER_TYPES.forEach(layerType => {
+      const layerId = `osm-${layerType}`;
+      if (this.getLayer(layerId)) {
+        updateSpriteSheet(this, layerType, spriteKey as string);
+      }
+    });
   }
 
   /**
@@ -775,7 +806,8 @@ class GeoloniaMap extends MapsCoreGeoloniaMap {
 
 const currentScript = document.currentScript as HTMLScriptElement | null;
 window.geolonia = window.geolonia || {};
-window.geolonia.API_KEY = parseApiKey(currentScript || undefined) || "";
+// ES モジュールとして読み込まれたときは currentScript が null になる
+window.geolonia.API_KEY = (currentScript && parseApiKey(currentScript)) || "";
 
 // keyring にも API キーを設定（maps-core との整合性を保つ）
 if (window.geolonia.API_KEY) {
@@ -791,7 +823,16 @@ window.geolonia.japan.geometry = {
   bearingBetweenPoints,
   distanceBetweenPoints,
   collectLineFeatures,
+  getMovedCoordinate,
+  extractLineCoordinates,
+  hasLineGeometry,
+  calculatePathDistance,
+  interpolateAlongPath,
+  buildVertexTimings,
 };
+
+window.geolonia.japan.searchPlaces = searchPlaces;
+
 // <script> 経由の利用者にも module と同じ API を見せる
 window.geolonia.japan.fetchAdminBoundary = fetchAdminBoundary;
 window.geolonia.japan.buildJapaneseAdminsUrl = buildJapaneseAdminsUrl;
@@ -806,5 +847,3 @@ window.geolonia.japan.removeAdminBoundary = removeAdminBoundary;
 export { fetchAdminBoundary, buildJapaneseAdminsUrl, isMunicipalityCode };
 export { addAdminBoundarySource, addAdminBoundaryLayer, removeAdminBoundaryLayer, removeAdminBoundarySource, removeAdminBoundary };
 export type { AdminBoundaryStyleOptions } from './utils/adminBoundaryUtils';
-export { GeoloniaMap };
-

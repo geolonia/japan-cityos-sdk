@@ -178,6 +178,7 @@
       addAdminBoundarySource,
       addAdminBoundaryLayer,
       removeAdminBoundary,
+      removeAdminBoundaryLayer,
     } from './index.mjs';
 
     // バンドル済みの maplibre-gl。CDN から別インスタンスを読むと二重になる。
@@ -186,6 +187,7 @@
     // 地図を初期化
     const map = new GeoloniaMap({
       container: 'map',
+      apiKey: 'e3b7017e263c4bb39267b11a469ba286',
       center: [139.7671, 35.6812], // 東京
       zoom: 10,
       style: 'https://basic-v1-background-only.pages.dev/style.json',
@@ -261,7 +263,7 @@
         lineOpacity: 1
       };
       codes.forEach(code => {
-        removeAdminBoundary(map, code);
+        removeAdminBoundaryLayer(map, code);
         addAdminBoundaryLayer(map, code, styleOptions);
       });
     });

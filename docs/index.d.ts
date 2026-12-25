@@ -12,7 +12,7 @@ declare global {
         geolonia: any;
     }
 }
-declare class GeoloniaMap extends MapsCoreGeoloniaMap {
+export declare class GeoloniaMap extends MapsCoreGeoloniaMap {
     /**
      * 画像マーカー管理用配列
      */
@@ -45,6 +45,10 @@ declare class GeoloniaMap extends MapsCoreGeoloniaMap {
      * 利用可能な背景地図スタイル名を取得する
      */
     static getBaseMapStyles(): string[];
+    /**
+     * 利用可能なスプライトシート名を取得する
+     */
+    static getAvailableSpriteSheets(): string[];
     /**
      * 鳥取県スマートシティのデータレイヤー一覧を取得する
      */
@@ -191,18 +195,23 @@ declare class GeoloniaMap extends MapsCoreGeoloniaMap {
     /**
      * 指定したOSM POIレイヤー名が存在するかどうかを判定する
      * @param layerId OSM POIレイヤー名（日本語または英語）
-     * @returns 存在すればtrue、なければfalse
+     * @returns 地図に存在するレイヤーIDの配列。なければ空配列
      *
      * このメソッドはOSM POIレイヤー専用です。`toOsmLayerNameType` で変換できないレイヤーID
      * （`admin-boundary-*` など）には使用できません。
      */
-    hasLayer(layerId: string): boolean;
+    hasLayer(layerId: string): string[];
     /**
     * 指定したPOIレイヤーのスプライトシートを切り替える
     * @param layerName レイヤー名（日本語または英語）
     * @param spriteKey スプライトシート名（spriteSheetUrlのkey）
     */
     changeSpriteSheet(layerName: string, spriteKey: keyof typeof GeoloniaMap.spriteSheetUrl): void;
+    /**
+     * 表示中の全OSM POIレイヤーのスプライトを一括変更する
+     * @param spriteKey スプライトシート名（spriteSheetUrlのkey）
+     */
+    changeAllOsmPoiSprites(spriteKey: keyof typeof GeoloniaMap.spriteSheetUrl): void;
     /**
      * 指定レイヤーのicon-imageをスプライトシート名付きで変更する
      * @param layerId レイヤーID
@@ -258,4 +267,3 @@ declare class GeoloniaMap extends MapsCoreGeoloniaMap {
 export { fetchAdminBoundary, buildJapaneseAdminsUrl, isMunicipalityCode };
 export { addAdminBoundarySource, addAdminBoundaryLayer, removeAdminBoundaryLayer, removeAdminBoundarySource, removeAdminBoundary };
 export type { AdminBoundaryStyleOptions } from './utils/adminBoundaryUtils';
-export { GeoloniaMap };
