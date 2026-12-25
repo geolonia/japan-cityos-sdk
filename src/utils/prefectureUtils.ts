@@ -95,7 +95,7 @@ export const getPrefectureAnchor = async (
     if (anchor === PREFECTURE_ANCHOR_CAPITAL) {
       const capitalName = PREFECTURE_CAPITALS[result.pref];
       if (capitalName) {
-        const capitalResult = await normalize(`${result.pref}${capitalName}`);
+        const capitalResult = await normalize(`${result.pref}${capitalName}`).catch(() => null);
 
         if (capitalResult?.city && capitalResult.point && capitalResult.point.lat && capitalResult.point.lng) {
           return [capitalResult.point.lng, capitalResult.point.lat];

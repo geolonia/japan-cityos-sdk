@@ -128,6 +128,16 @@ describe('getPrefectureAnchor', () => {
     expect(console.warn).toHaveBeenCalledWith(expect.stringContaining('大阪府'));
   });
 
+  it('県庁所在地の問い合わせだけが失敗した場合も、都道府県の代表点を返す', async () => {
+    mockNormalize
+      .mockResolvedValueOnce({ pref: '大阪府', level: 1, point: { lat: 34.6, lng: 135.5 } } as any)
+      .mockRejectedValueOnce(new Error('Network error'));
+
+    const result = await getPrefectureAnchor('大阪府', PREFECTURE_ANCHOR_CAPITAL);
+    expect(result).toEqual([135.5, 34.6]);
+    expect(console.warn).toHaveBeenCalledWith(expect.stringContaining('大阪府'));
+  });
+
   it('東京都の場合 capital アンカーで「東京」を使用する', async () => {
     mockNormalize.mockResolvedValueOnce({
       pref: '東京都',
