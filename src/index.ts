@@ -22,10 +22,10 @@ import { setCircleStyle as _setCircleStyle, CircleStyleOptions } from './utils/c
 import { setFillStyle as applyFillStyle, FillStyleOptions } from './setFillStyle';
 import { setLineStyle, LineStyleOptions } from './utils/lineStyleUtils';
 import { baseMapStyleUrl } from './utils/baseMapStyleUtils';
+import { safeAnimate } from './utils/safeAnimate';
 import { fetchTottoriDataIndex, addTottoriDataSource, addTottoriDataLayer, removeTottoriDataLayer, TottoriDataEntry } from './utils/tottoriDataUtils';
 import { nearestPointOnSegment, nearestPointOnLine, bearingBetweenPoints, distanceBetweenPoints, collectLineFeatures, getMovedCoordinate } from './utils/geometryUtils';
 import { extractLineCoordinates, hasLineGeometry, calculatePathDistance, interpolateAlongPath, buildVertexTimings } from './utils/pathUtils';
-import { searchPlaces } from './utils/searchPlaces';
 import { getPrefectureAnchor, buildPrefectureLineFeature, buildPrefectureLineLayerName, buildPrefectureLine, PREFECTURE_ANCHOR_CENTER, PREFECTURE_ANCHOR_CAPITAL } from './utils/prefectureUtils';
 
 declare global {
@@ -801,6 +801,45 @@ export class GeoloniaMap extends MapsCoreGeoloniaMap {
   setCircleStyle(className: string, style: CircleStyleOptions) {
     _setCircleStyle(this, className, style);
   }
+
+  /**
+   * movestart ガード付きで easeTo を実行し、アニメーション完了を Promise で返す。
+   * - movestart が発火する前の stale moveend を無視
+   * - isMoving() === true 中の moveend を無視（連続発火対策）
+   * - AbortSignal でキャンセル可能
+   * @param options easeTo のオプション
+   * @param opts.signal キャンセル用の AbortSignal
+   */
+  safeEaseTo(
+    options: maplibregl.EaseToOptions,
+    opts?: { signal?: AbortSignal },
+  ): Promise<void> {
+    return safeAnimate(this, () => this.easeTo(options), opts);
+  }
+
+  /**
+   * movestart ガード付きで flyTo を実行し、アニメーション完了を Promise で返す。
+   * @param options flyTo のオプション
+   * @param opts.signal キャンセル用の AbortSignal
+   */
+  safeFlyTo(
+    options: maplibregl.FlyToOptions,
+    opts?: { signal?: AbortSignal },
+  ): Promise<void> {
+    return safeAnimate(this, () => this.flyTo(options), opts);
+  }
+
+  /**
+   * movestart ガード付きで jumpTo を実行し、完了を Promise で返す。
+   * @param options jumpTo のオプション
+   * @param opts.signal キャンセル用の AbortSignal
+   */
+  safeJumpTo(
+    options: maplibregl.JumpToOptions,
+    opts?: { signal?: AbortSignal },
+  ): Promise<void> {
+    return safeAnimate(this, () => this.jumpTo(options), opts);
+  }
 }
 
 const currentScript = document.currentScript as HTMLScriptElement | null;
@@ -829,7 +868,6 @@ window.geolonia.japan.geometry = {
   buildVertexTimings,
 };
 
-window.geolonia.japan.searchPlaces = searchPlaces;
 window.geolonia.japan.prefecture = {
   getPrefectureAnchor,
   buildPrefectureLineFeature,
